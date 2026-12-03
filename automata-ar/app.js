@@ -824,25 +824,51 @@ const MODELS=[
 for(const m of MODELS){m.root=new THREE.Group();m.root.scale.setScalar(1/(2*PWX));m.root.add(m.G);
   m.G.visible=true;m.G.rotation.set(0,0,0);m.G.position.set(0,-PHY/2,0);
   m.G.children.forEach(c=>{if(c!==m.X)c.visible=false});m.X.visible=true}
-// ④ 종이 엔진: 입체 모형은 A5 'AR 받침 카드' 위 점선 자리에 세움 → 카드를 인식해 엔진 위치를 앎
-{const card=new THREE.Group();card.scale.setScalar(1/210);const eg=new THREE.Group();eg.position.set(0,60-74,0);eg.rotation.x=Math.PI/2;eg.add(ENG.root);card.add(eg);
+// ④ 종이 엔진: 입체 모형은 A5 'AR 받침 카드' 뒤쪽 점선 자리에 세우고, 앞쪽 무늬로 인식 → 카드를 인식해 엔진 위치를 앎
+{const card=new THREE.Group();card.scale.setScalar(1/210);const eg=new THREE.Group();eg.position.set(0,37,12);eg.rotation.x=Math.PI/2;eg.add(ENG.root);card.add(eg);
  MODELS.push({eng:1,name:'④ 종이 엔진 모형',root:card,X:ENG.root,pose:th=>{const d=ENG.pose(th*360/Math.PI);const k=d.indexOf(':');return{cap:'<b>'+d.slice(0,k)+'</b>'+d.slice(k+1)}}})}
 const $=id=>document.getElementById(id);
 let mt=null,th=0,playing=true,last=performance.now(),cur=-1;
 const tg=(id,f)=>{$(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',on);f(on)}};
 tg('play',on=>playing=on);tg('flow',on=>showFlow=on);tg('real',on=>MODELS.forEach(m=>m.X.visible=on));tg('paper',on=>ENG.setPaper(on));
 $('ang').oninput=e=>{th=+e.target.value*Math.PI/180;playing=false;$('play').setAttribute('aria-pressed',false)};
+// ---------- 바닥 안정화: 중력 센서로 기울기 보정 + 부드럽게 + 잠깐 가려져도 유지 ----------
+const GRAV=new THREE.Vector3(),gS=new THREE.Vector3();let gOK=false,iOS=false;
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+  const k=iOS?-1:1,ang=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180;
+  const gx=a.x*k,gy=a.y*k,gz=a.z*k,c=Math.cos(ang),s2=Math.sin(ang);
+  gS.set(gx*c+gy*s2,-gx*s2+gy*c,gz);if(gS.length()<3)return;gS.normalize();
+  if(!gOK){GRAV.copy(gS);gOK=true}else GRAV.lerp(gS,.08).normalize()}
+const FOOT_C=new THREE.Vector3(0,37.5/210,0);   // 엔진 받침 자리(카드 단위)
+const tp=new THREE.Vector3(),tq=new THREE.Quaternion(),ts=new THREE.Vector3(),sp=new THREE.Vector3(),sq=new THREE.Quaternion(),ss=new THREE.Vector3(1,1,1);
+const nv=new THREE.Vector3(),qd=new THREE.Quaternion(),pv=new THREE.Vector3();
+let anchors=[],seen=-1,lostAt=0,have=false,FOL=null;
 $('go').onclick=async()=>{
   $('start').style.display='none';
-  mt=new MindARThree({container:$('ar'),imageTargetSrc:'./target.mind',maxTrack:1,filterMinCF:0.0001,filterBeta:0.001,uiScanning:'no'});
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){iOS=true;await DeviceMotionEvent.requestPermission()}}catch(e){}
+  addEventListener('devicemotion',onMotion);
+  mt=new MindARThree({container:$('ar'),imageTargetSrc:'./target.mind',maxTrack:1,filterMinCF:0.001,filterBeta:0.01,missTolerance:8,warmupTolerance:3,uiScanning:'no'});
   const r=mt.renderer,sc=mt.scene,cam=mt.camera;r.localClippingEnabled=true;
   sc.add(new THREE.HemisphereLight(0xffffff,0x8a8070,1.1));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(.4,1,.8);sc.add(dl);
-  MODELS.forEach((m,i)=>{const a=mt.addAnchor(i);a.group.add(m.root);
-    a.onTargetFound=()=>{cur=i;$('paper').style.display=m.eng?'':'none';$('st').textContent=m.name+' 인식됨';$('hint').style.display='none';$('cap').style.display='block'};
-    a.onTargetLost=()=>{if(cur===i){cur=-1;$('st').textContent='받침판을 찾는 중…';$('hint').style.display='block';$('cap').style.display='none'}}});
+  FOL=new THREE.Group();FOL.matrixAutoUpdate=false;FOL.visible=false;sc.add(FOL);
+  const show=i=>{if(cur!==i){FOL.clear();FOL.add(MODELS[i].root);have=false}cur=i;FOL.visible=true;
+    $('st').textContent=MODELS[i].name+' 인식됨';$('hint').style.display='none';$('cap').style.display='block';$('paper').style.display=MODELS[i].eng?'':'none'};
+  MODELS.forEach((m,i)=>{const a=mt.addAnchor(i);anchors.push(a);
+    a.onTargetFound=()=>{seen=i;show(i)};
+    a.onTargetLost=()=>{if(seen===i){seen=-1;lostAt=performance.now()}}});
   try{await mt.start()}catch(e){$('st').textContent='카메라를 열 수 없어요 — 권한을 확인해 주세요';return}
   r.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;tcur+=dt;
     if(playing){th=(th+dt*1.6)%(Math.PI*2);$('ang').value=Math.round(th*180/Math.PI)}
+    if(cur>=0&&seen===cur){
+      anchors[cur].group.matrix.decompose(tp,tq,ts);
+      if(gOK&&MODELS[cur].eng){            // 카드는 책상 위에 평평 → 카드의 위쪽(법선)을 중력 반대 방향에 맞춤
+        nv.set(0,0,1).applyQuaternion(tq);const d=nv.angleTo(GRAV);
+        if(d<.6){pv.copy(FOOT_C).multiply(ts).applyQuaternion(tq).add(tp);        // 받침 자리를 축으로 돌림
+          qd.setFromUnitVectors(nv,GRAV);tq.premultiply(qd);tp.copy(pv).sub(FOOT_C.clone().multiply(ts).applyQuaternion(tq))}}
+      if(!have){sp.copy(tp);sq.copy(tq);ss.copy(ts);have=true}
+      else{const k=MODELS[cur].eng?.25:.45;sp.lerp(tp,k);sq.slerp(tq,k);ss.lerp(ts,k)}
+      FOL.matrix.compose(sp,sq,ss);FOL.visible=true}
+    else if(cur>=0&&now-lostAt>1500){FOL.visible=false;cur=-1;have=false;$('st').textContent='받침판을 찾는 중…';$('hint').style.display='block';$('cap').style.display='none'}
     if(cur>=0){const o=MODELS[cur].pose(th);$('cap').innerHTML=o.cap}
     r.render(sc,cam)});
 };
