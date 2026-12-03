@@ -122,13 +122,13 @@ function buildWiperFlat(){
   const rock=new THREE.Group();rock.position.set(Ld,0,0);A.add(rock);
   {const o=F_OFF,u=[Math.cos(o),Math.sin(o)],n=[-Math.sin(o),Math.cos(o)],R=11,hw=8,AL=76,BL0=40,BL1=92;
    const P=(t,k)=>[t*u[0]+k*n[0],t*u[1]+k*n[1]];
-   const W=t=>t<24?8:t<AL-6?8-4.5*(t-24)/(AL-30):3.5;
+   const W=t=>t<16?8:t<26?8-4*(t-16)/10:4-1.8*(t-26)/(AL-26),BW=6.2,BI=3.2;   // 가는 팔(끝 2.2) · 얇은 블레이드(−3.2~−6.2)
    const tD=Math.sqrt(R*R-hw*hw),xb=tD;
    const ex=n[0]*hw-Lc,ey=n[1]*hw,b2=2*(u[0]*ex+u[1]*ey),c2=ex*ex+ey*ey-R*R,disc=b2*b2-4*c2;
    const s_=new THREE.Shape();s_.moveTo(...P(tD,-hw));
    for(let t=tD+4;t<BL0;t+=4)s_.lineTo(...P(t,-W(t)));
-   s_.lineTo(...P(BL0,-W(BL0)));s_.lineTo(...P(BL0,-10.5));s_.lineTo(...P(BL1-3,-10.5));s_.lineTo(...P(BL1,-9));s_.lineTo(...P(BL1,-6));s_.lineTo(...P(BL1-3,-4.5));
-   s_.lineTo(...P(AL,-3.5));s_.lineTo(...P(AL+3,0));s_.lineTo(...P(AL,3.5));
+   s_.lineTo(...P(BL0,-W(BL0)));s_.lineTo(...P(BL0,-BW));s_.lineTo(...P(BL1-2,-BW));s_.lineTo(...P(BL1,-BW+1));s_.lineTo(...P(BL1,-BI));
+   s_.lineTo(...P(AL,-W(AL)));s_.lineTo(...P(AL+2,0));s_.lineTo(...P(AL,W(AL)));
    if(disc>0){const tq=(-b2-Math.sqrt(disc))/2;for(let t=AL-4;t>tq;t-=4)s_.lineTo(...P(t,W(t)));s_.lineTo(...P(tq,hw));
      s_.absarc(Lc,0,R,Math.atan2(P(tq,hw)[1],P(tq,hw)[0]-Lc),Math.atan2(hw,-xb),false)}
    else{for(let t=AL-4;t>tD;t-=4)s_.lineTo(...P(t,W(t)));const cs=P(tD,hw);s_.lineTo(...cs);
@@ -138,12 +138,12 @@ function buildWiperFlat(){
    s_.holes.push(circPath(0,0,JHOLE));s_.holes.push(hexPath(Lc,0));
    add(new THREE.ExtrudeGeometry(s_,{depth:T1,bevelEnabled:false,curveSegments:40}),[mat(0x222428,{roughness:1}),PSIDE],rock).position.z=ZR;
    const zt=ZR+T1+.03,strip=(t0,t1,k,w,c)=>{const b=box(t1-t0,w,.04,mat(c),0,0,zt,rock);b.rotation.z=o;b.position.set(...P((t0+t1)/2,k),zt);return b};
-   strip(12,36,0,11,0x33363b);strip(14,34,0,1,0x55595f);                          // 스프링 덮개 + 이음선
-   strip(36,AL-2,1.2,.8,0x4a4e54);                                                // 팔 윗면 하이라이트
-   strip(BL0+1,BL1-2,-7.5,3.4,0x6f757c);                                          // 블레이드 프레임(은색)
-   for(let t=BL0+6;t<BL1-4;t+=10)strip(t,t+2.5,-7.5,4.4,0xa8adb3);                // 프레임 마디
-   strip(BL0+1,BL1-1,-10,1,0x0b0c0d);                                             // 고무날
-   strip(AL-10,AL-1,0,5,0x3d4146);                                                 // 팔 끝 고리
+   strip(11,26,0,7,0x33363b);strip(12,25,0,.7,0x55595f);                          // 스프링 덮개 + 이음선
+   strip(28,AL-2,.5,.5,0x4a4e54);                                                // 팔 윗면 하이라이트
+   strip(BL0+1,BL1-2,-4.4,1.6,0x6f757c);                                          // 블레이드 프레임(은색)
+   for(let t=BL0+8;t<BL1-4;t+=14)strip(t,t+1.6,-4.4,2.2,0xa8adb3);                // 프레임 마디
+   strip(BL0+1,BL1-1,-5.7,.6,0x0b0c0d);                                             // 고무날
+   strip(AL-7,AL-1,0,3,0x3d4146);                                                 // 팔 끝 고리
    petalJoint(rock,Lc,0,ZR+T1,1,Z2+T2+.1-(ZR+T1),0x222428)}
   // ---------- 실제 부품 (실제 모습에서만): 와이퍼 모터 · 두 번째 피벗 · 평행 링크 · 조수석 와이퍼 — 종이 모형 위에 겹쳐 보임
   const X_=new THREE.Group();G.add(X_);X_.visible=false;
@@ -180,26 +180,24 @@ function buildWiperFlat(){
   const link=new THREE.Group();X_.add(link);
   {const s3=rodShape(50,5,2.6);s3.holes.push(circPath(0,0,2.5));s3.holes.push(circPath(50,0,2.5));const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s3,{depth:.8,bevelEnabled:false,curveSegments:32}),METL);m.position.z=5;link.add(m);pinHead(link,50,0,6.3,3);
    add(new THREE.SphereGeometry(2.6,16,12),METL,link).position.set(0,0,4.8)}
+  // 실제 와이퍼(가늘게): 축 뚜껑 · 가늘어지는 팔 · 팔 끝 클립 · 팔과 나란한 얇은 블레이드(프레임+고무)
+  const slimWiper=(par,R0,R1,z0,bo=-2.6)=>{const g=new THREE.Group();g.rotation.z=F_OFF;par.add(g);const Lm=(R0+R1)/2,L=R1-R0;
+   add(new THREE.CylinderGeometry(3.6,3.6,2.4,24).rotateX(Math.PI/2),DARK,g).position.z=z0+1.2;
+   const s=new THREE.Shape();s.moveTo(0,-2.4);s.lineTo(14,-2.2);s.lineTo(Lm,-1.1);s.lineTo(Lm+1.2,0);s.lineTo(Lm,1.1);s.lineTo(14,2.2);s.lineTo(0,2.4);s.closePath();
+   add(new THREE.ExtrudeGeometry(s,{depth:1.1,bevelEnabled:false}),DARK,g).position.z=z0+.5;
+   box(12,3.2,.9,mat(0x2a2d32,{metalness:.4}),9,0,z0+1.9,g);
+   box(3.2,2.6,1.1,DARK,Lm,-1.4,z0+.9,g);
+   const bl=new THREE.Group();bl.position.set(Lm,bo,0);g.add(bl);
+   box(L,1.2,.9,mat(0x6f757c,{metalness:.6,roughness:.35}),0,0,z0+.9,bl);
+   box(L,.7,.6,mat(0x0b0c0d),0,-.9,z0+.4,bl);
+   for(const k of[-.36,0,.36])box(1.4,1.9,1.1,METL,k*L,0,z0+1,bl);
+   return g};
   // 조수석 와이퍼 팔 + 블레이드 (실제 금속·고무)
   const arm2=new THREE.Group();arm2.position.set(D2x,D2y,0);X_.add(arm2);
-  {const a2=new THREE.Group();a2.rotation.z=F_OFF;arm2.add(a2);
-   add(new THREE.CylinderGeometry(6.5,6.5,4,28).rotateX(Math.PI/2),DARK,a2).position.z=2;
-   const s=new THREE.Shape();s.moveTo(0,-5);s.lineTo(20,-4.5);s.lineTo(52,-2.6);s.lineTo(55,0);s.lineTo(52,2.6);s.lineTo(20,4.5);s.lineTo(0,5);s.closePath();
-   add(new THREE.ExtrudeGeometry(s,{depth:1.6,bevelEnabled:false}),DARK,a2).position.z=.7;
-   box(22,9,1.4,mat(0x2a2d32,{metalness:.4}),16,0,2.6,a2);
-   const bl=new THREE.Group();bl.position.set(43,-6,0);a2.add(bl);
-   box(36,3.2,1.6,mat(0x6f757c,{metalness:.6,roughness:.35}),0,0,1.6,bl);box(36,1.1,1.2,mat(0x0b0c0d),0,-2.2,.9,bl);
-   for(let k=-2;k<=2;k++)box(2.4,4.6,1.9,METL,k*10,0,1.7,bl)}
+  slimWiper(arm2,26,60,.7);
   // 운전석 와이퍼 (실제) — 종이 팔 위에 겹침 (종이 관절 뚜껑 2.4 위 · 평행 막대 5 아래)
   const arm1=new THREE.Group();arm1.position.set(FAx+Ld,FAy,2.5);X_.add(arm1);
-  {const a1=new THREE.Group();a1.rotation.z=F_OFF;arm1.add(a1);
-   add(new THREE.CylinderGeometry(7,7,2.6,28).rotateX(Math.PI/2),DARK,a1).position.z=1.3;
-   const s=new THREE.Shape();s.moveTo(0,-5.5);s.lineTo(24,-5);s.lineTo(72,-2.8);s.lineTo(76,0);s.lineTo(72,2.8);s.lineTo(24,5);s.lineTo(0,5.5);s.closePath();
-   add(new THREE.ExtrudeGeometry(s,{depth:1.4,bevelEnabled:false}),DARK,a1).position.z=.4;
-   box(26,9.5,1.2,mat(0x2a2d32,{metalness:.4}),18,0,1.9,a1);
-   const bl=new THREE.Group();bl.position.set(66,-7.5,0);a1.add(bl);
-   box(52,3.4,1.4,mat(0x6f757c,{metalness:.6,roughness:.35}),0,0,1.2,bl);box(52,1.2,1.1,mat(0x0b0c0d),0,-2.3,.6,bl);
-   for(let k=-2;k<=2;k++)box(2.4,4.8,1.7,METL,k*12,0,1.3,bl)}
+  slimWiper(arm1,40,92,.3,-4.4);
   // 빗방울 (흐름 켜면): 앞유리 인쇄 위, 블레이드가 지나간 자리는 지워짐
   {const wx=x=>FAx+FLd+(x-40.5)*.74,wy=y=>FAy+(y-49)*.74;const gp=[[10,62],[222,62],[200,178],[4,178]].map(([x,y])=>[Math.min(105,wx(x)),wy(y)]);
    const gs=new THREE.Shape();gp.forEach(([x,y],i)=>i?gs.lineTo(x,y):gs.moveTo(x,y));gs.closePath();
