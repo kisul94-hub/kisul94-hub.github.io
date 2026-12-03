@@ -902,13 +902,15 @@ $('xr').onclick=async()=>{
   const A5=[[-.5,-74/210],[.5,-74/210],[.5,74/210],[-.5,74/210]].map(([x,y])=>new THREE.Vector3(x,y,.002));
   const frameL=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(A5),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));holder.add(frameL);
   // 놓기 전 미리보기 테두리(받침판 크기)
-  const ghost=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(A5.map(v=>new THREE.Vector3(v.x*.21,0,-v.y*.21))),new THREE.LineBasicMaterial({color:0xffffff}));ghost.matrixAutoUpdate=false;ghost.visible=false;sc.add(ghost);
+  const ghostPts=oy=>A5.map(v=>new THREE.Vector3(v.x*.21,0,-(v.y+oy)*.21));const ghost=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ghostPts(0)),new THREE.LineBasicMaterial({color:0xffffff}));ghost.matrixAutoUpdate=false;ghost.visible=false;sc.add(ghost);
   let sel=+$('mdl').value,placing=true;
-  const pick=i=>{sel=i;holder.children.slice().forEach(c=>{if(c!==frameL)holder.remove(c)});const m=MODELS[i];m.root.position.set(0,0,0);m.root.quaternion.identity();m.root.scale.setScalar(m.eng?1/210:1/(2*PWX));holder.add(m.root);
+  const pick=i=>{sel=i;holder.children.slice().forEach(c=>{if(c!==frameL)holder.remove(c)});const m=MODELS[i];const oy=m.eng?-37.5/210:0;holder.position.set(0,0,0);holder.userData.oy=oy;ghost.geometry.setFromPoints(ghostPts(oy));m.root.position.set(0,oy,0);frameL.position.set(0,oy,0);
+    $('hint').textContent=m.eng?'책상을 천천히 비추다가 원이 나타나면, 엔진 받침 상자 자리(점선) 가운데에 원을 맞추고 화면을 톡 치세요':'책상을 천천히 비추다가 원이 나타나면, 받침판 가운데에 원을 맞추고 화면을 톡 치세요';m.root.quaternion.identity();m.root.scale.setScalar(m.eng?1/210:1/(2*PWX));holder.add(m.root);
     $('paper').style.display=m.eng?'':'none'};
+  MODELS.forEach(m=>m.root.traverse(o=>{if(o.isPoints){const mt=o.material;if(mt.userData.s0==null)mt.userData.s0=mt.size;mt.size=mt.userData.s0*.001}}));  // 입자 크기 mm → m
   pick(sel);$('mdl').onchange=e=>pick(+e.target.value);
   const say=t=>{$('st').textContent=t};
-  $('start').style.display='none';$('hint').textContent='책상을 천천히 비추다가 원이 나타나면, 받침판 가운데에 원을 맞추고 화면을 톡 치세요';
+  $('start').style.display='none';
   ['mdl','rotL','rotR','replace'].forEach(id=>$(id).style.display='');
   $('rotL').onclick=()=>PL.rotation.y+=Math.PI/36;$('rotR').onclick=()=>PL.rotation.y-=Math.PI/36;
   $('replace').onclick=()=>{placing=true;PL.visible=false;$('hint').style.display='block';$('cap').style.display='none'};
@@ -931,8 +933,13 @@ $('xr').onclick=async()=>{
       if(hits.length){const p=hits[0].getPose(r.xr.getReferenceSpace());ret.matrix.fromArray(p.transform.matrix);ret.visible=true;
         // 미리보기 테두리: 원 위치에, 받침판 앞쪽이 나를 보게
         const q=new THREE.Vector3().setFromMatrixPosition(ret.matrix);r.xr.getCamera().getWorldPosition(cp);
+        const oy=holder.userData.oy||0;ghost.position.set(0,0,0);
         ghost.matrix.compose(q,new THREE.Quaternion().setFromEuler(new THREE.Euler(0,Math.atan2(cp.x-q.x,cp.z-q.z),0)),new THREE.Vector3(1,1,1));ghost.visible=true}
       else ret.visible=ghost.visible=false}
     if(PL.visible){const o=MODELS[sel].pose(th);$('cap').innerHTML=o.cap;say(MODELS[sel].name+' · 바닥 고정')}
     r.render(sc,cam)});
 };
+
+// 안내 문구(cap)를 아래 메뉴 바로 위에
+const fitCap=()=>{const b=document.querySelector('.bar.bot');if(b)$('cap').style.bottom=(b.offsetHeight+8)+'px'};
+addEventListener('resize',fitCap);setInterval(fitCap,500);fitCap();
