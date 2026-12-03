@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1b1d21">
+<link rel="manifest" href="manifest.json">
+<title>종이 오토마타 AR — 증기기관차</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font:15px/1.4 "Noto Sans KR",system-ui,sans-serif;color:#fff}
+#ar{position:fixed;inset:0}
+.bar{position:fixed;left:0;right:0;z-index:20;display:flex;gap:8px;align-items:center;padding:10px 12px;background:rgba(20,22,26,.72);backdrop-filter:blur(4px)}
+.top{top:0;justify-content:space-between}.top b{font-size:16px}.top span{font-size:12px;opacity:.8}
+.bot{bottom:0;flex-wrap:wrap;justify-content:center;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+button{font:inherit;font-size:14px;font-weight:700;padding:9px 14px;border:1px solid #fff;background:transparent;color:#fff;border-radius:0}
+button[aria-pressed=true]{background:#fff;color:#1b1d21}
+#cap{position:fixed;left:12px;right:12px;bottom:118px;z-index:20;background:rgba(20,22,26,.78);padding:8px 12px;font-size:13px;display:none}
+#cap b{color:#ffb36b;margin-right:6px}
+input[type=range]{width:46vw}
+#start{position:fixed;inset:0;z-index:40;background:#1b1d21;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#start h1{font-size:24px;margin:0}#start p{margin:0;opacity:.85;font-size:14px;max-width:420px}
+#start button{font-size:18px;padding:14px 30px;background:#e8731a;border-color:#e8731a}
+#hint{position:fixed;top:64px;left:0;right:0;text-align:center;z-index:20;font-size:14px;text-shadow:0 1px 3px #000}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+</head><body>
+<div id="start"><h1>증기기관차 AR</h1>
+<p>종이로 만든 <b>증기기관차 받침판(A5)</b>을 책상에 평평하게 놓고, 카메라로 받침판 전체를 비추세요.<br>받침판 위에 실제 기관차 · 피스톤 · 증기 흐름이 겹쳐 보여요.</p>
+<button id="go">카메라 시작</button><p style="font-size:12px;opacity:.6">혜원여자중학교 기술·정보 · 박병규 · 종이 오토마타</p></div>
+<div id="ar"></div>
+<div class="bar top"><b>⑦-2 증기기관차 AR</b><span id="st">받침판을 찾는 중…</span></div>
+<div id="hint">받침판 전체가 화면에 들어오게 비춰 주세요</div>
+<div id="cap"></div>
+<div class="bar bot">
+  <button id="play" aria-pressed="true">자동 돌리기</button>
+  <input type="range" id="ang" min="0" max="359" value="0" aria-label="바퀴 각도">
+  <button id="flow" aria-pressed="true">증기 흐름</button>
+  <button id="real" aria-pressed="true">실제 기관차</button>
+</div>
+<script type="module" src="app.js"></script>
+</body></html>
