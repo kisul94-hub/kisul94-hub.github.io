@@ -826,6 +826,10 @@ for(const m of MODELS){m.root=new THREE.Group();m.root.scale.setScalar(1/(2*PWX)
   m.G.children.forEach(c=>{if(c!==m.X)c.visible=false});m.X.visible=true}
 // ④ 종이 엔진: 입체 모형은 A5 'AR 받침 카드' 뒤쪽 점선 자리에 세우고, 앞쪽 무늬로 인식 → 카드를 인식해 엔진 위치를 앎
 {const card=new THREE.Group();card.scale.setScalar(1/210);const eg=new THREE.Group();eg.position.set(0,37,12);eg.rotation.x=Math.PI/2;eg.add(ENG.root);card.add(eg);
+ {const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),gr=x.createRadialGradient(64,64,10,64,64,64);
+  gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.6,'rgba(0,0,0,.3)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(120,88),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));
+  sh.position.set(0,36.5,.4);sh.renderOrder=-1;card.add(sh)}   // 받침 아래 그림자 → 바닥에 붙어 보이게
  MODELS.push({eng:1,name:'④ 종이 엔진 모형',root:card,X:ENG.root,pose:th=>{const d=ENG.pose(th*360/Math.PI);const k=d.indexOf(':');return{cap:'<b>'+d.slice(0,k)+'</b>'+d.slice(k+1)}}})}
 const $=id=>document.getElementById(id);
 let mt=null,th=0,playing=true,last=performance.now(),cur=-1;
