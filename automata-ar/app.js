@@ -70,8 +70,8 @@ function mkWTex(){const K=window.EXPORT_SCALE||1,c=document.createElement('canva
   g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=6;g.beginPath();g.moveTo(X(30),Y(4));g.quadraticCurveTo(X(60),Y(30),X(150),Y(38));g.stroke();
   poly([[0,52],[230,50],[230,58],[2,60]],'#1d1f22');                                        // 카울 (검은 그릴)
   for(let x=8;x<230;x+=8){g.fillStyle='#34383d';g.fillRect(X(x),Y(57),9,Y(53)-Y(57))}
-  poly([[2,60],[230,58],[214,188],[0,188]],'#244a7d');                                     // 필러·지붕
-  poly([[10,62],[222,62],[200,178],[4,178]],'#cfe0ec');                                    // 앞유리
+  poly([[2,60],[230,58],[214,188],[16,188]],'#244a7d');                                     // 필러·지붕
+  poly([[10,62],[222,62],[200,178],[22,178]],'#cfe0ec');                                    // 앞유리
   poly([[150,172],[166,172],[150,70],[138,70]],'rgba(255,255,255,.5)');
   poly([[80,150],[88,150],[76,100],[70,100]],'rgba(255,255,255,.35)');
   g.fillStyle='#2a2d31';g.fillRect(X(110),Y(178),X(124)-X(110),Y(166)-Y(178));               // 룸미러
@@ -79,7 +79,7 @@ function mkWTex(){const K=window.EXPORT_SCALE||1,c=document.createElement('canva
   poly([[-6,40],[60,40],[60,52],[-4,52]],'#1d2024');for(let x=0;x<58;x+=6){g.fillStyle='#2c3035';g.fillRect(X(x),Y(51),7,Y(41)-Y(51))}
   g.fillStyle='rgba(255,255,255,.55)';g.font='500 11px "Noto Sans KR",sans-serif';g.fillText('카울 속 — 링크 통로',X(2),Y(41)-5);
   {let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;g.fillStyle='rgba(90,140,190,.45)';
-   for(let i=0;i<140;i++){const u=rnd(),v=rnd(),y=66+108*v,xl=6+(4-6)*(y-62)/116+4,xr=222+(200-222)*(y-62)/116-4,x=xl+(xr-xl)*u;g.beginPath();g.ellipse(X(x),Y(y),1.6+rnd()*2,2.4+rnd()*2.4,0,0,Math.PI*2);g.fill()}}
+   for(let i=0;i<140;i++){const u=rnd(),v=rnd(),y=66+108*v,xl=10+12*(y-62)/116+4,xr=222+(200-222)*(y-62)/116-4,x=xl+(xr-xl)*u;g.beginPath();g.ellipse(X(x),Y(y),1.6+rnd()*2,2.4+rnd()*2.4,0,0,Math.PI*2);g.fill()}}
   {const ox=FAx-21.5*.778,oy=FAy-21.5*.628,d=[Math.cos(2.25),Math.sin(2.25)];g.save();g.translate(X0(ox+d[0]*20),(148-(oy+d[1]*20))*4);g.rotate(-2.25);
    g.fillStyle='#3b3f45';g.fillRect(0,-36,40*4,72);g.fillStyle='#8c939b';g.fillRect(0,-38,16,76);g.fillStyle='#1d1f22';g.fillRect(38*4,-14,20,28);
    for(let x=24;x<36*4;x+=18){g.fillStyle='#2a2d31';g.fillRect(x,-36,3,72)}g.restore();
@@ -199,13 +199,13 @@ function buildWiperFlat(){
   const arm1=new THREE.Group();arm1.position.set(FAx+Ld,FAy,2.5);X_.add(arm1);
   slimWiper(arm1,40,92,.3,-4.4);
   // 빗방울 (흐름 켜면): 앞유리 인쇄 위, 블레이드가 지나간 자리는 지워짐
-  {const wx=x=>FAx+FLd+(x-40.5)*.74,wy=y=>FAy+(y-49)*.74;const gp=[[10,62],[222,62],[200,178],[4,178]].map(([x,y])=>[Math.min(105,wx(x)),wy(y)]);
+  {const wx=x=>FAx+FLd+(x-40.5)*.74,wy=y=>FAy+(y-49)*.74;const gp=[[10,62],[222,62],[200,178],[22,178]].map(([x,y])=>[Math.min(105,wx(x)),wy(y)]);
    const gs=new THREE.Shape();gp.forEach(([x,y],i)=>i?gs.lineTo(x,y):gs.moveTo(x,y));gs.closePath();
    const gm=new THREE.Mesh(new THREE.ShapeGeometry(gs),new THREE.MeshPhysicalMaterial({color:0x7fa8c8,transparent:true,opacity:.22,roughness:.05,metalness:.1,depthWrite:false}));gm.position.z=.3;X_.add(gm);
    for(let i=0;i<4;i++){const a=gp[i],b=gp[(i+1)%4];if(a[0]>=148&&b[0]>=148)continue;const d=Math.hypot(b[0]-a[0],b[1]-a[1]);const f=box(d,2.4,1.2,mat(0x111214),(a[0]+b[0])/2,(a[1]+b[1])/2,.9,X_);f.rotation.z=Math.atan2(b[1]-a[1],b[0]-a[0])}}
   const NDR=360,drops=particles(NDR,0x3f8fd6,3.2);drops.position.z=.6;X_.add(drops);
   const dXY=new Float32Array(NDR*2),dT=new Float32Array(NDR);
-  const WY0=FAy+13*.74+2,WY1=FAy+129*.74-2,inWS=(x,y)=>{if(y<WY0||y>WY1)return false;const t=(y-WY0)/(WY1-WY0),l=FAx+FLd+(6.5-40.5)*.74+(-2.5*.74)*t;return x>l+2&&x<103};
+  const WY0=FAy+13*.74+2,WY1=FAy+129*.74-2,inWS=(x,y)=>{if(y<WY0||y>WY1)return false;const t=(y-WY0)/(WY1-WY0),l=FAx+FLd+(10+12*t-40.5)*.74;return x>l+2&&x<103};
   const newD=i=>{for(;;){const x=-20+Math.random()*125,y=WY0+Math.random()*(WY1-WY0);if(inWS(x,y)){dXY[2*i]=x;dXY[2*i+1]=y;return}}};
   for(let i=0;i<NDR;i++){newD(i);dT[i]=-1}
   let prev=null;
