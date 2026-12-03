@@ -23,7 +23,7 @@ input[type=range]{width:46vw}
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 </head><body>
 <div id="start"><h1>종이 오토마타 AR</h1>
-<p>종이로 만든 작품의 <b>받침판(A5)</b>을 책상에 평평하게 놓고 카메라로 받침판 전체를 비추세요.<br>앱이 <b>증기기관 · 증기기관차 · 와이퍼 · 지게차</b> 중 어느 작품인지 그림으로 알아보고, 그 위에 실제 기계를 겹쳐 보여 줘요.</p>
+<p>종이로 만든 작품의 <b>받침판(A5)</b>을 책상에 평평하게 놓고 카메라로 받침판 전체를 비추세요.<br>앱이 <b>증기기관 · 증기기관차 · 와이퍼 · 지게차 · 종이 엔진(받침 카드)</b> 중 어느 작품인지 그림으로 알아보고, 그 위에 실제 기계를 겹쳐 보여 줘요.</p>
 <button id="go">카메라 시작</button><p style="font-size:12px;opacity:.6">혜원여자중학교 기술·정보 · 박병규 · 종이 오토마타</p></div>
 <div id="ar"></div>
 <div class="bar top"><b>종이 오토마타 AR</b><span id="st">받침판을 찾는 중…</span></div>
@@ -34,6 +34,7 @@ input[type=range]{width:46vw}
   <input type="range" id="ang" min="0" max="359" value="0" aria-label="바퀴 각도">
   <button id="flow" aria-pressed="true">흐름</button>
   <button id="real" aria-pressed="true">실제 모습</button>
+  <button id="paper" aria-pressed="true" style="display:none">종이 모형</button>
 </div>
 <script type="module" src="app.js"></script>
 </body></html>

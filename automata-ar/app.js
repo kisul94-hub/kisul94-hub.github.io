@@ -190,6 +190,16 @@ function buildWiperFlat(){
    const bl=new THREE.Group();bl.position.set(43,-6,0);a2.add(bl);
    box(36,3.2,1.6,mat(0x6f757c,{metalness:.6,roughness:.35}),0,0,1.6,bl);box(36,1.1,1.2,mat(0x0b0c0d),0,-2.2,.9,bl);
    for(let k=-2;k<=2;k++)box(2.4,4.6,1.9,METL,k*10,0,1.7,bl)}
+  // 운전석 와이퍼 (실제) — 종이 팔 위에 겹침 (종이 관절 뚜껑 2.4 위 · 평행 막대 5 아래)
+  const arm1=new THREE.Group();arm1.position.set(FAx+Ld,FAy,2.5);X_.add(arm1);
+  {const a1=new THREE.Group();a1.rotation.z=F_OFF;arm1.add(a1);
+   add(new THREE.CylinderGeometry(7,7,2.6,28).rotateX(Math.PI/2),DARK,a1).position.z=1.3;
+   const s=new THREE.Shape();s.moveTo(0,-5.5);s.lineTo(24,-5);s.lineTo(72,-2.8);s.lineTo(76,0);s.lineTo(72,2.8);s.lineTo(24,5);s.lineTo(0,5.5);s.closePath();
+   add(new THREE.ExtrudeGeometry(s,{depth:1.4,bevelEnabled:false}),DARK,a1).position.z=.4;
+   box(26,9.5,1.2,mat(0x2a2d32,{metalness:.4}),18,0,1.9,a1);
+   const bl=new THREE.Group();bl.position.set(66,-7.5,0);a1.add(bl);
+   box(52,3.4,1.4,mat(0x6f757c,{metalness:.6,roughness:.35}),0,0,1.2,bl);box(52,1.2,1.1,mat(0x0b0c0d),0,-2.3,.6,bl);
+   for(let k=-2;k<=2;k++)box(2.4,4.8,1.7,METL,k*12,0,1.3,bl)}
   // 빗방울 (흐름 켜면): 앞유리 인쇄 위, 블레이드가 지나간 자리는 지워짐
   {const wx=x=>FAx+FLd+(x-40.5)*.74,wy=y=>FAy+(y-49)*.74;const gp=[[10,62],[222,62],[200,178],[4,178]].map(([x,y])=>[Math.min(105,wx(x)),wy(y)]);
    const gs=new THREE.Shape();gp.forEach(([x,y],i)=>i?gs.lineTo(x,y):gs.moveTo(x,y));gs.closePath();
@@ -218,7 +228,7 @@ function buildWiperFlat(){
    const arc=new THREE.Mesh(new THREE.RingGeometry(38.5,41.5,24,1,a0,a1-a0),AM);arc.position.set(FAx,FAy,zr);SW.add(arc);
    const hs=new THREE.Shape();hs.moveTo(36,0);hs.lineTo(44,0);hs.lineTo(40,6.5);hs.closePath();const hd=new THREE.Mesh(new THREE.ShapeGeometry(hs),AM);hd.rotation.z=a1;hd.position.set(FAx,FAy,zr);SW.add(hd)}
   const swing=Math.round((pmax-pmin)*180/Math.PI);
-  return{SW,swing,G,crank,coup,rock,wheelR,worm,dLink,studC,pinC:new THREE.Group(),X:X_,shaft,rock2,link,arm2,rain,D2x,D2y}}
+  return{SW,swing,G,crank,coup,rock,arm1,wheelR,worm,dLink,studC,pinC:new THREE.Group(),X:X_,shaft,rock2,link,arm2,rain,D2x,D2y}}
 
 
 // ==================================================== ⑦ 증기기관 — 평면(2D) 종이: A5 한 장(가로 210×148) + 플라이휠 원판 + 연결대 + 피스톤 막대 (꽃잎 관절 3개)
@@ -590,12 +600,217 @@ function poseFork(th){
      :(up?'<b>올라감</b>원판을 돌리면 크랭크 핀이 포크 판의 가로 홈을 밀어 올려요 — 핀은 홈을 따라 옆으로 미끄러지고, 포크 판은 마스트 터널을 따라 위로만 움직여요'
       :'<b>내려옴</b>계속 같은 방향으로 돌리면 핀이 아래로 내려가며 포크도 내려와요 — 한 바퀴 = 한 번 오르내림 (30 mm)'))+` <span style="opacity:.7">· 포크 ${v>=0?'+':''}${v.toFixed(0)} mm</span>`}}
 
+// ---------- 종이 엔진 모형 (web/src.html 3D 코드 그대로, 화면 조작 부분만 뺌)
+const ENG_STATE={desc:''};
+const ENG=(()=>{const ENG_ROOT=new THREE.Group();
+const BW=90,BD=31,BH=195,ZC=45,R=20,LR=90,RW=24,RB=16,RS=12,DISC=30,PD=48,PH=44,PO=12,PY=0,BR=25.5,BRB=26.1,ZL=100,BAND=[105,155],PART_Y=13,PART_H=91,PX=40,PB=5,FOOT=30;
+const W=(x,y,z)=>new THREE.Vector3(x,z,-y);           // 도안 좌표 → 3D
+const renderer={setPixelRatio(){},shadowMap:{},domElement:null};
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const scene=ENG_ROOT;scene.background=new THREE.Color(0xc9d3c1);scene.fog=new THREE.Fog(0xc9d3c1,900,2200);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
+const cam=new THREE.PerspectiveCamera(32,1,1,3000);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a9682,.55));
+const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(160,320,240);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-220,right:220,top:260,bottom:-120,near:10,far:900});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.6;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.35);fill.position.set(-60,120,400);scene.add(fill);
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.92,metalness:0,side:THREE.DoubleSide},o));
+const PAPER=mat(0xf3efe4),PAPER2=mat(0xe9e3d3),ORG=mat(0xf0a36b),SHAFT=mat(0xe9cf96),GREY=mat(0xa7adb6,{roughness:.5,metalness:.25});
+const ghostables=[PAPER,PAPER2,GREY];
+let CUR='';function add(geo,m,parent=scene){const o=new THREE.Mesh(geo,m);o.userData.part=CUR;o.castShadow=o.receiveShadow=true;parent.add(o);return o}
+function box(w,h,d,m,p,parent){const o=add(new THREE.BoxGeometry(w,h,d),m,parent);o.position.copy(p);return o}
+function cylZ(r,len,m,p,parent,seg=48){const o=add(new THREE.CylinderGeometry(r,r,len,seg),m,parent);o.rotation.x=Math.PI/2;o.position.copy(p);return o}
+function holeShape(pts,holes){const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));
+  for(const [hx,hy,hr] of holes){const h=new THREE.Path();h.absarc(hx,hy,hr,0,Math.PI*2,true);s.holes.push(h)}return s}
+// 탁자(매트)
+const mat0=add(new THREE.PlaneGeometry(2000,2000),mat(0xa9b89f));mat0.rotation.x=-Math.PI/2;mat0.position.y=-12.01;
+// ---------- 몸체 (뒤쪽 절반)
+const body=new THREE.Group();scene.add(body);
+CUR='plinth';const PL=12;box(BW,PL,BD+FOOT,PAPER,W(0,(BD-FOOT)/2,-PL/2),body);                 // 받침 상자 (두께 12)
+CUR='shell';box(BW,1,BD,PAPER2,W(0,BD/2,.5),body);
+const back=add(new THREE.ExtrudeGeometry(holeShape([[-BW/2,0],[BW/2,0],[BW/2,BH],[-BW/2,BH]],[[0,ZC,4.6]]),{depth:1,bevelEnabled:false}),PAPER,body);back.position.z=-(BD+1);
+for(const s of[-1,1])box(1,BH,BD,PAPER,W(s*(BW/2+.5),BD/2,BH/2),body);
+// 앞 틀: 직육면체 앞면에서 크랭크 홈(네모)과 실린더(반원기둥)를 뺀 모양
+CUR='frame';const frame=add(new THREE.ExtrudeGeometry(holeShape([[-BW/2,0],[BW/2,0],[BW/2,BH],[BR,BH],[BR,ZL],[PX,ZL],[PX,PB],[-PX,PB],[-PX,ZL],[-BR,ZL],[-BR,BH],[-BW/2,BH]],[]),{depth:1,bevelEnabled:false}),PAPER,body);frame.position.z=-1;
+// 크랭크 홈: 깊이 PART_Y, 뒤판(축받이)·바닥·옆 테두리
+CUR='tray';const pocket=add(new THREE.ExtrudeGeometry(holeShape([[-PX,PB],[PX,PB],[PX,PART_H],[-PX,PART_H]],[[0,ZC,4.6]]),{depth:1,bevelEnabled:false}),PAPER2,body);pocket.position.z=-(PART_Y+1);
+box(2*PX,1,PART_Y,PAPER2,W(0,PART_Y/2,PB-.5),body);
+for(const s of[-1,1])box(1,PART_H-PB,PART_Y,PAPER2,W(s*(PX+.5),PART_Y/2,(PB+PART_H)/2),body);
+// 실린더 블록: 직육면체에서 반원기둥(반지름 BR, 중심 = 앞면)을 뺀 모양
+function blockPlate(z){const pts=[[-BW/2,0],[-BR,0]];
+  for(let k=1;k<48;k++){const a=Math.PI-k*Math.PI/48;pts.push([BR*Math.cos(a),BR*Math.sin(a)])}
+  pts.push([BR,0],[BW/2,0],[BW/2,BD],[-BW/2,BD]);const o=add(new THREE.ExtrudeGeometry(holeShape(pts,[]),{depth:1,bevelEnabled:false}),PAPER,body);
+  o.rotation.x=-Math.PI/2;o.position.y=z-1;}
+CUR='uplate';blockPlate(ZL);CUR='frame';blockPlate(BH);CUR='liner';
+const liner=add(new THREE.CylinderGeometry(BR,BR,BH-ZL,72,1,true,Math.PI/2,Math.PI),GREY,body);liner.position.copy(W(0,0,(ZL+BH)/2));
+// 둥근 제목 띠 (실린더 앞쪽 반원을 감쌈)
+function bandTex(){const c=document.createElement('canvas');c.width=1000;c.height=620;const g=c.getContext('2d');
+  g.fillStyle='#f3efe4';g.fillRect(0,0,1000,620);g.textAlign='center';g.fillStyle='#4a78c8';g.font='900 150px "Noto Sans KR",sans-serif';g.fillText('엔진 모형',500,250);
+  g.fillStyle='#333';g.font='500 56px "Noto Sans KR",sans-serif';g.fillText('2011. 01',500,395);g.fillText('교사: 박병규',500,500);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;return t}
+const bandMat=mat(0xffffff,{map:bandTex(),side:THREE.FrontSide});
+CUR='band';const band=new THREE.Group();scene.add(band);
+const bh=BAND[1]-BAND[0];
+const bf=add(new THREE.CylinderGeometry(BRB,BRB,bh,72,1,true,-Math.PI/2,Math.PI),bandMat,band);bf.position.copy(W(0,0,(BAND[0]+BAND[1])/2));
+const bi=add(new THREE.CylinderGeometry(BRB-.3,BRB-.3,bh,72,1,true,-Math.PI/2,Math.PI),mat(0xe9e3d3,{side:THREE.BackSide}),band);bi.position.copy(bf.position);
+document.fonts&&document.fonts.ready.then(()=>{bandMat.map=bandTex();bandMat.needsUpdate=true});
+// ---------- 크랭크 (축은 앞뒤 방향)
+CUR='crank';const crank=new THREE.Group();crank.position.set(0,ZC,0);scene.add(crank);
+cylZ(DISC,6,PAPER,new THREE.Vector3(0,0,-7.5),crank,72);
+box(6,6,45.5,SHAFT,new THREE.Vector3(0,0,-(4.5+50)/2),crank);
+cylZ(9,.5,ORG,new THREE.Vector3(0,0,-4.25),crank);
+box(6,6,16,SHAFT,new THREE.Vector3(0,R,-2.5),crank);
+cylZ(9,1,ORG,new THREE.Vector3(0,R,4.5),crank);
+// 손으로 돌리는 원기둥 (뒷벽 바깥)
+function gripTex(){const c=document.createElement('canvas');c.width=512;c.height=64;const g=c.getContext('2d');g.fillStyle='#f2d2a8';g.fillRect(0,0,512,64);
+  g.fillStyle='#d9ab76';for(let k=0;k<24;k++)g.fillRect(k*512/24,0,8,64);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+const DRUM_L=15;const drum=cylZ(22,DRUM_L,mat(0xffffff,{map:gripTex()}),new THREE.Vector3(0,0,-(BD+2+DRUM_L/2)),crank,64);
+cylZ(22.6,1,mat(0xe9b989),new THREE.Vector3(0,0,-(BD+2.5)),crank,64);cylZ(22.6,1,mat(0xe9b989),new THREE.Vector3(0,0,-(BD+2.5+DRUM_L-1)),crank,64);
+// ---------- 커넥팅 로드 (작은 끝이 원점, 큰 끝이 아래)
+function rodShape(){const w=RW/2,j=Math.sqrt(RB*RB-w*w),s=new THREE.Shape();
+  s.moveTo(RS,0);s.absarc(0,0,RS,0,Math.PI,false);
+  const a0=Math.atan2(j,-w);s.lineTo(-w,-LR+j);s.absarc(0,-LR,RB,a0,Math.atan2(j,w),false);s.lineTo(RS,0);
+  for(const cy of[0,-LR]){const h=new THREE.Path();h.absarc(0,cy,4.5,0,Math.PI*2,true);s.holes.push(h)}return s}
+const RT=8;
+CUR='rod';const rod=add(new THREE.ExtrudeGeometry(rodShape(),{depth:RT,bevelEnabled:false,curveSegments:32}),PAPER);
+// ---------- 원기둥 피스톤
+function ringTex(){const c=document.createElement('canvas');c.width=64;c.height=440;const g=c.getContext('2d');
+  g.fillStyle='#f6f4ee';g.fillRect(0,0,64,440);g.fillStyle='#6d6d6d';for(const z of[40,100,160])g.fillRect(0,z,64,32);
+  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+CUR='piston';const piston=new THREE.Group();scene.add(piston);
+add(new THREE.CylinderGeometry(PD/2,PD/2,PH,64,1,true),mat(0xffffff,{map:ringTex()}),piston).position.y=PH/2-PO;
+const ptop=add(new THREE.CircleGeometry(PD/2,64),PAPER,piston);ptop.rotation.x=-Math.PI/2;ptop.position.y=PH-PO;
+box(6,6,PD,SHAFT,new THREE.Vector3(0,0,0),piston);
+cylZ(6,1,ORG,new THREE.Vector3(0,0,PD/2+.5),piston);
+// ================= 실제 엔진 부품 (종이 모형에 겹쳐 보기) =================
+CUR='real';const REAL={head:new THREE.Group(),valve:new THREE.Group(),plug:new THREE.Group(),gas:new THREE.Group()};
+for(const g of Object.values(REAL))scene.add(g);
+const METAL=new THREE.MeshStandardMaterial({color:0x8c96a3,metalness:.7,roughness:.35});
+const HEADM=new THREE.MeshStandardMaterial({color:0x7d8794,metalness:.6,roughness:.4,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide});
+const HT=26,ZCAM=241,VX=13,LIFT=6;
+// 실린더 헤드 (뒤쪽 절반, 반투명) + 캠축 받침
+const head=add(new THREE.BoxGeometry(BW,HT,BD),HEADM,REAL.head);head.position.copy(W(0,BD/2,BH+HT/2));head.castShadow=false;
+for(const s2 of[-1,1]){const p=box(4,ZCAM-BH-HT+4,8,METAL,W(s2*(BW/2-6),4,(BH+HT+ZCAM)/2),REAL.head)}
+const camShaft=new THREE.Group();camShaft.position.copy(W(0,0,ZCAM));REAL.head.add(camShaft);
+const cs=add(new THREE.CylinderGeometry(2.5,2.5,BW-6,20),METAL,camShaft);cs.rotation.z=Math.PI/2;
+function camMesh(x,color){const sh=new THREE.Shape();const n=48;
+  for(let k=0;k<=n;k++){const t=k/n*Math.PI*2,r=5+6*Math.pow(Math.max(0,Math.cos(t)),3);const p=[r*Math.cos(t),r*Math.sin(t)];k?sh.lineTo(...p):sh.moveTo(...p)}
+  const piv=new THREE.Group();piv.position.x=x;camShaft.add(piv);
+  const m=add(new THREE.ExtrudeGeometry(sh,{depth:6,bevelEnabled:false}),new THREE.MeshStandardMaterial({color,metalness:.5,roughness:.4}),piv);
+  m.rotation.y=Math.PI/2;m.position.x=-3;return piv}
+// 캠: 캠축은 크랭크의 절반 속도. 로브가 아래를 가리키는 순간 = 밸브 최대 열림 (흡기 90°, 배기 630°)
+const camI=camMesh(-VX,0x5d82c4),camE=camMesh(VX,0xb86a4c);
+// 밸브 + 스프링
+function springGeo(h){const pts=[];for(let k=0;k<=120;k++){const t=k/120;pts.push(new THREE.Vector3(4.2*Math.cos(t*Math.PI*10),t*h,4.2*Math.sin(t*Math.PI*10)))}
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),240,.5,6)}
+function valve(x,color){const g=new THREE.Group();REAL.valve.add(g);
+  const vm=new THREE.MeshStandardMaterial({color,metalness:.6,roughness:.35});
+  const hd=add(new THREE.CylinderGeometry(3,8,3,32),vm,g);hd.position.y=1.5;
+  const st=add(new THREE.CylinderGeometry(1.4,1.4,ZCAM-5-BH,12),vm,g);st.position.y=(ZCAM-5-BH)/2;
+  const ret=add(new THREE.CylinderGeometry(5,5,1.5,20),METAL,g);ret.position.y=ZCAM-5-BH-6;
+  const spring=add(springGeo(12),METAL,g);
+  g.position.copy(W(x,0,BH));return {g,spring,ret}}
+const vI=valve(-VX,0x5d82c4),vE=valve(VX,0xb86a4c);
+// 흡기·배기 통로
+function port(sx,color){const c=new THREE.CatmullRomCurve3([W(sx*VX,0,BH+3),W(sx*(VX+4),4,BH+12),W(sx*(BW/2-2),8,BH+16),W(sx*(BW/2+26),8,BH+16)]);
+  const m=new THREE.MeshStandardMaterial({color,metalness:.4,roughness:.5,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false});
+  add(new THREE.TubeGeometry(c,60,4.5,16,false),m,REAL.valve).castShadow=false;return c}
+const portI=port(-1,0x6f8fb8),portE=port(1,0xa8624a);
+// 점화 플러그
+const plugTip=W(0,0,BH-1.5);
+add(new THREE.CylinderGeometry(3,3,22,20),new THREE.MeshStandardMaterial({color:0xf4f4f0,roughness:.3}),REAL.plug).position.copy(W(0,0,BH+HT-6));
+add(new THREE.CylinderGeometry(4.6,4.6,5,6),METAL,REAL.plug).position.copy(W(0,0,BH+5));
+add(new THREE.CylinderGeometry(1,1,6,8),METAL,REAL.plug).position.copy(W(0,0,BH+1));
+const spark=add(new THREE.SphereGeometry(2.2,16,12),new THREE.MeshBasicMaterial({color:0xffffcc,transparent:true,opacity:0}),REAL.plug);spark.position.copy(plugTip);spark.castShadow=false;
+const fire=new THREE.PointLight(0xff7a2a,0,160);REAL.plug.add(fire);
+// 연소실 속 기체 (혼합기·연소가스·배기가스)
+const gasM=new THREE.MeshBasicMaterial({color:0x5ea0ff,transparent:true,opacity:0,depthWrite:false});
+const gas=add(new THREE.CylinderGeometry(PD/2-.3,PD/2-.3,1,48),gasM,REAL.gas);gas.castShadow=false;
+const flameM=new THREE.MeshBasicMaterial({color:0xff9a3a,transparent:true,opacity:0,depthWrite:false});
+const flame=add(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),flameM,REAL.plug);flame.rotation.x=Math.PI;flame.castShadow=false;
+// ---------- 연료 입자 시뮬레이션 (크랭크 각도로 계산 → 되감기·손으로 돌리기도 그대로 맞음)
+const NP=220,rnd=(i,k)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
+const PT=[];for(let i=0;i<NP;i++)PT.push({fuel:rnd(i,1)<.32,t:12+rnd(i,2)*150,r:Math.sqrt(rnd(i,3))*.9,ph:rnd(i,4)*Math.PI*2,h:.06+rnd(i,5)*.88,e:548+rnd(i,6)*150,sw:.6+rnd(i,7)*.8});
+const pGeo=new THREE.BufferGeometry();const pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3);
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
+function dotTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,2,32,32,30);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.55,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
+const pMat=new THREE.PointsMaterial({size:4.6,vertexColors:true,map:dotTex(),transparent:true,depthWrite:false,alphaTest:.05,toneMapped:false});
+const parts=new THREE.Points(pGeo,pMat);parts.frustumCulled=false;REAL.gas.add(parts);
+const C_AIR=new THREE.Color(0x4f9dff),C_FUEL=new THREE.Color(0xffd23a),C_HOT=new THREE.Color(0xfff6c8),C_FIRE=new THREE.Color(0xff6a1a),C_SMOKE=new THREE.Color(0x7b7b7b),C_SQ=new THREE.Color(0xb88cff);
+const tmpC=new THREE.Color(),tmpV=new THREE.Vector3(),tip=new THREE.Vector3(0,0,BH-1.5);
+const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+function chamberPos(p,a,pt){const ang=p.ph+a*.012*p.sw,rr=p.r*(PD/2-1.2);
+  return [rr*Math.cos(ang),rr*Math.sin(ang),pt+p.h*Math.max(.6,BH-pt)]}
+function particles(a,pt){
+  const valveI=[-VX,0,BH-2],valveE=[VX,0,BH-2];let n=0;
+  for(let i=0;i<NP;i++){const p=PT[i];let x,y,z,vis=1;const base=p.fuel?C_FUEL:C_AIR;tmpC.copy(base);
+    if(a<p.t){ // 흡기 통로 안에서 들어오는 중
+      const k=(p.t-a)/55;if(k>1){vis=0;x=y=z=0}else{tmpV.copy(portI.getPoint(k));x=tmpV.x;y=-tmpV.z;z=tmpV.y}}
+    else{
+      let [cx,cy,cz]=chamberPos(p,a,pt);
+      const ent=sm((a-p.t)/22);x=valveI[0]+(cx-valveI[0])*ent;y=valveI[1]+(cy-valveI[1])*ent;z=valveI[2]+(cz-valveI[2])*ent;
+      // 압축: 공간이 좁아질수록 보라빛으로 뜨거워짐
+      if(a>=180&&a<358)tmpC.lerp(C_SQ,sm((a-180)/178)*.55);
+      // 폭발: 플러그에서 불꽃 앞면이 퍼짐
+      if(a>=358){const d=Math.hypot(x-tip.x,y-tip.y,z-tip.z),fr=(a-358)*1.25;
+        if(d<fr){const since=(fr-d)/1.25;                       // 불붙은 뒤 지난 각도
+          if(since<14)tmpC.copy(C_HOT);else if(since<70)tmpC.copy(C_HOT).lerp(C_FIRE,sm((since-14)/56));else tmpC.copy(C_FIRE).lerp(C_SMOKE,sm((since-70)/110));
+          const burst=1+.16*Math.sin(Math.min(1,since/40)*Math.PI);x*=burst;y*=burst}
+        else tmpC.lerp(C_SQ,.55)}
+      // 배기: 배기 밸브로 빠져나감
+      if(a>=p.e){const out=(a-p.e)/30;
+        if(out<1){x+=(valveE[0]-x)*sm(out);y+=(valveE[1]-y)*sm(out);z+=(valveE[2]-z)*sm(out)}
+        else{const k=(out-1)*.55;if(k>1)vis=0;else{tmpV.copy(portE.getPoint(k));x=tmpV.x;y=-tmpV.z;z=tmpV.y}}}
+    }
+    if(!vis){pPos[n*3]=0;pPos[n*3+1]=-999;pPos[n*3+2]=0}else{const w=W(x,y,z);pPos[n*3]=w.x;pPos[n*3+1]=w.y;pPos[n*3+2]=w.z}
+    pCol[n*3]=tmpC.r;pCol[n*3+1]=tmpC.g;pCol[n*3+2]=tmpC.b;n++}
+  pGeo.attributes.position.needsUpdate=true;pGeo.attributes.color.needsUpdate=true}
+function lift(a,s){const t=a-s;return t>0&&t<180?LIFT*Math.sin(Math.PI*t/180):0}
+const DESC=['흡입: 흡기 밸브가 열리고 피스톤이 내려가며 공기(파랑)와 연료(노랑) 입자를 빨아들여요.',
+ '압축: 두 밸브가 닫히고 피스톤이 올라가 입자들을 좁은 공간에 꽉 눌러요(뜨거워져 보랏빛).',
+ '폭발: 플러그 불꽃에서 불길이 퍼지며 입자가 타고(흰→주황), 커진 압력이 피스톤을 밀어 내려요.',
+ '배기: 배기 밸브가 열리고 피스톤이 올라가며 타고 남은 가스(회색)를 밀어내요.'];
+let lastA=0;
+function realPose(a,pt,dt){
+  const ph=a*Math.PI/360;
+  camI.rotation.x=-(ph-Math.PI/4)-Math.PI/2;
+  camE.rotation.x=-(ph-Math.PI*7/4)-Math.PI/2;
+  const li=lift(a,0),le=lift(a,540);
+  for(const [v,l] of[[vI,li],[vE,le]]){v.g.position.y=BH-l;const top=ZCAM-5-BH-6,bot=HT+l+.5;
+    v.spring.position.y=bot;const hh=Math.max(1,top-bot);if(Math.abs((v.h||0)-hh)>.05){v.spring.geometry.dispose();v.spring.geometry=springGeo(hh);v.h=hh}v.ret.position.y=top+.75}
+  // 기체
+  const h=Math.max(.5,BH-pt);gas.scale.y=h;gas.position.copy(W(0,0,pt+h/2));
+  let col=0x5ea0ff,op=0;
+  if(a<180){col=0x5ea0ff;op=.06+.08*a/180}else if(a<360){col=0x6b5fe0;op=.14+.2*(a-180)/180}
+  else if(a<450){const t=(a-360)/90;col=new THREE.Color(0xffb347).lerp(new THREE.Color(0x9a8f86),t).getHex();op=.45-.3*t}
+  else if(a<540){col=0x9a8f86;op=.15}else{col=0x8a8a8a;op=.15*(1-(a-540)/180)}
+  gasM.color.setHex(col);gasM.opacity=op;
+  // 불꽃·화염
+  const sp=a>=352&&a<366?1:0;spark.material.opacity=sp*(.6+.4*Math.random());spark.scale.setScalar(.6+Math.random()*.8);
+  const f=a>=358&&a<450?Math.max(0,1-(a-358)/92):0;flameM.opacity=f*.8;
+  const fr=Math.min(PD/2-1,2+(a-358)*1.2);flame.scale.set(fr,Math.min(h,fr*.6+1),fr);flame.position.copy(W(0,0,BH));
+  fire.position.copy(W(0,-10,BH-4));fire.intensity=(sp*1.5+f*2.5);
+  particles(a,pt);
+  const st=Math.floor(a/180);ENG_STATE.desc=DESC[st];
+}
+// ---------- 움직임
+function kin(th){const px=R*Math.sin(th),pz=ZC+R*Math.cos(th);return[px,pz,pz+Math.sqrt(LR*LR-px*px)]}
+// 종이 부분(몸체·크랭크·피스톤·제목 띠)은 실물이 있으니 숨기고, 실제 부품(실린더 헤드·밸브·플러그·연소 가스)만 겹침
+ENG_ROOT.children.slice().forEach(c=>{if(c.isLight||c===mat0)ENG_ROOT.remove(c)});
+const RL=Object.values(REAL),PAPERS=ENG_ROOT.children.filter(c=>!RL.includes(c));
+RL.forEach(g=>g.visible=true);
+function setPaper(on){PAPERS.forEach(c=>c.visible=on)}setPaper(true);
+function pose(ang){const th=ang*Math.PI/180,[px,pz,ppz]=kin(th);crank.rotation.z=-th;piston.position.copy(W(0,PY,ppz));
+  rod.position.copy(W(0,RT/2,ppz));rod.rotation.z=Math.atan2(px,ppz-pz);const a=((ang%720)+720)%720;realPose(a,ppz-PO+PH,1/60);return ENG_STATE.desc}
+return{root:ENG_ROOT,pose,setPaper}})();
+
 // ---------- 작품 4종 만들기 ----------
 const SF=buildSteamFlat(false),LF=buildSteamFlat(true),WP2=buildWiperFlat(),FF=buildForkFlat();
 function poseWiperAR(th){const f2=fourBarF(th);
   WP2.crank.rotation.z=th;WP2.rock.rotation.z=f2.psi;WP2.coup.position.set(f2.Bx,f2.By,0);WP2.coup.rotation.z=Math.atan2(f2.Cy-f2.By,f2.Cx-f2.Bx);
   WP2.shaft.rotation.z=th;WP2.wheelR.rotation.z=th;WP2.worm.rotation.x=th*30;WP2.dLink.position.set(FAx+f2.Bx,FAy+f2.By,0);WP2.dLink.rotation.z=Math.atan2(f2.Cy-f2.By,f2.Cx-f2.Bx);
-  WP2.studC.position.set(FAx+f2.Cx,FAy+f2.Cy,6.4);WP2.rock2.rotation.z=f2.psi;WP2.arm2.rotation.z=f2.psi;WP2.link.position.set(FAx+f2.Cx,FAy+f2.Cy,0);
+  WP2.studC.position.set(FAx+f2.Cx,FAy+f2.Cy,6.4);WP2.rock2.rotation.z=f2.psi;WP2.arm2.rotation.z=f2.psi;WP2.arm1.rotation.z=f2.psi;WP2.link.position.set(FAx+f2.Cx,FAy+f2.Cy,0);
   WP2.rain(f2.psi+F_OFF,showFlow,tcur);
   const up=fourBarF(th+.02).psi>f2.psi;
   return{cap:up?'<b>올라가며 닦기</b>모터가 웜기어로 원판을 돌리면 크랭크 → 연결대 → 흔들대가 회전을 왕복으로 바꾸고, 평행 막대가 조수석 와이퍼도 함께 움직여요'
@@ -609,10 +824,13 @@ const MODELS=[
 for(const m of MODELS){m.root=new THREE.Group();m.root.scale.setScalar(1/(2*PWX));m.root.add(m.G);
   m.G.visible=true;m.G.rotation.set(0,0,0);m.G.position.set(0,-PHY/2,0);
   m.G.children.forEach(c=>{if(c!==m.X)c.visible=false});m.X.visible=true}
+// ④ 종이 엔진: 입체 모형은 A5 'AR 받침 카드' 위 점선 자리에 세움 → 카드를 인식해 엔진 위치를 앎
+{const card=new THREE.Group();card.scale.setScalar(1/210);const eg=new THREE.Group();eg.position.set(0,60-74,0);eg.rotation.x=Math.PI/2;eg.add(ENG.root);card.add(eg);
+ MODELS.push({eng:1,name:'④ 종이 엔진 모형',root:card,X:ENG.root,pose:th=>{const d=ENG.pose(th*360/Math.PI);const k=d.indexOf(':');return{cap:'<b>'+d.slice(0,k)+'</b>'+d.slice(k+1)}}})}
 const $=id=>document.getElementById(id);
 let mt=null,th=0,playing=true,last=performance.now(),cur=-1;
 const tg=(id,f)=>{$(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',on);f(on)}};
-tg('play',on=>playing=on);tg('flow',on=>showFlow=on);tg('real',on=>MODELS.forEach(m=>m.X.visible=on));
+tg('play',on=>playing=on);tg('flow',on=>showFlow=on);tg('real',on=>MODELS.forEach(m=>m.X.visible=on));tg('paper',on=>ENG.setPaper(on));
 $('ang').oninput=e=>{th=+e.target.value*Math.PI/180;playing=false;$('play').setAttribute('aria-pressed',false)};
 $('go').onclick=async()=>{
   $('start').style.display='none';
@@ -620,7 +838,7 @@ $('go').onclick=async()=>{
   const r=mt.renderer,sc=mt.scene,cam=mt.camera;r.localClippingEnabled=true;
   sc.add(new THREE.HemisphereLight(0xffffff,0x8a8070,1.1));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(.4,1,.8);sc.add(dl);
   MODELS.forEach((m,i)=>{const a=mt.addAnchor(i);a.group.add(m.root);
-    a.onTargetFound=()=>{cur=i;$('st').textContent=m.name+' 인식됨';$('hint').style.display='none';$('cap').style.display='block'};
+    a.onTargetFound=()=>{cur=i;$('paper').style.display=m.eng?'':'none';$('st').textContent=m.name+' 인식됨';$('hint').style.display='none';$('cap').style.display='block'};
     a.onTargetLost=()=>{if(cur===i){cur=-1;$('st').textContent='받침판을 찾는 중…';$('hint').style.display='block';$('cap').style.display='none'}}});
   try{await mt.start()}catch(e){$('st').textContent='카메라를 열 수 없어요 — 권한을 확인해 주세요';return}
   r.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;tcur+=dt;
