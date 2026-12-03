@@ -834,18 +834,19 @@ tg('play',on=>playing=on);tg('flow',on=>showFlow=on);tg('real',on=>MODELS.forEac
 $('ang').oninput=e=>{th=+e.target.value*Math.PI/180;playing=false;$('play').setAttribute('aria-pressed',false)};
 // ---------- 바닥 안정화: 중력 센서로 기울기 보정 + 부드럽게 + 잠깐 가려져도 유지 ----------
 const GRAV=new THREE.Vector3(),gS=new THREE.Vector3();let gOK=false,iOS=false;
+let gSign=1,dotAvg=0,nFr=0;
 function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
-  const k=iOS?-1:1,ang=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180;
+  const k=gSign,ang=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180;
   const gx=a.x*k,gy=a.y*k,gz=a.z*k,c=Math.cos(ang),s2=Math.sin(ang);
   gS.set(gx*c+gy*s2,-gx*s2+gy*c,gz);if(gS.length()<3)return;gS.normalize();
-  if(!gOK){GRAV.copy(gS);gOK=true}else GRAV.lerp(gS,.08).normalize()}
+  if(!gOK){GRAV.copy(gS);gOK=true}else GRAV.lerp(gS,.1).normalize()}
 const FOOT_C=new THREE.Vector3(0,37.5/210,0);   // 엔진 받침 자리(카드 단위)
 const tp=new THREE.Vector3(),tq=new THREE.Quaternion(),ts=new THREE.Vector3(),sp=new THREE.Vector3(),sq=new THREE.Quaternion(),ss=new THREE.Vector3(1,1,1);
-const nv=new THREE.Vector3(),qd=new THREE.Quaternion(),pv=new THREE.Vector3();
+const nv=new THREE.Vector3(),pv=new THREE.Vector3(),yv=new THREE.Vector3(),xv=new THREE.Vector3(),bm=new THREE.Matrix4(),ZERO=new THREE.Vector3();let lev=false,stT=0;
 let anchors=[],seen=-1,lostAt=0,have=false,FOL=null;
 $('go').onclick=async()=>{
   $('start').style.display='none';
-  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){iOS=true;await DeviceMotionEvent.requestPermission()}}catch(e){}
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){gSign=-1;await DeviceMotionEvent.requestPermission()}}catch(e){}
   addEventListener('devicemotion',onMotion);
   mt=new MindARThree({container:$('ar'),imageTargetSrc:'./target.mind',maxTrack:1,filterMinCF:0.001,filterBeta:0.01,missTolerance:8,warmupTolerance:3,uiScanning:'no'});
   const r=mt.renderer,sc=mt.scene,cam=mt.camera;r.localClippingEnabled=true;
@@ -861,13 +862,18 @@ $('go').onclick=async()=>{
     if(playing){th=(th+dt*1.6)%(Math.PI*2);$('ang').value=Math.round(th*180/Math.PI)}
     if(cur>=0&&seen===cur){
       anchors[cur].group.matrix.decompose(tp,tq,ts);
-      if(gOK&&MODELS[cur].eng){            // 카드는 책상 위에 평평 → 카드의 위쪽(법선)을 중력 반대 방향에 맞춤
-        nv.set(0,0,1).applyQuaternion(tq);const d=nv.angleTo(GRAV);
-        if(d<.6){pv.copy(FOOT_C).multiply(ts).applyQuaternion(tq).add(tp);        // 받침 자리를 축으로 돌림
-          qd.setFromUnitVectors(nv,GRAV);tq.premultiply(qd);tp.copy(pv).sub(FOOT_C.clone().multiply(ts).applyQuaternion(tq))}}
+      if(gOK){   // 받침판은 책상 위에 평평 → 위쪽은 중력 센서로, 카드에서는 위치와 방향(돌림)만 가져옴
+        nv.set(0,0,1).applyQuaternion(tq);dotAvg=dotAvg*.97+nv.dot(GRAV)*.03;nFr++;
+        if(nFr>45&&dotAvg<-.25){gSign*=-1;GRAV.negate();dotAvg=-dotAvg}     // 기종마다 센서 부호가 달라 스스로 맞춤
+        if(nFr>20&&dotAvg>.25){
+          const pc=MODELS[cur].eng?FOOT_C:ZERO;pv.copy(pc).multiply(ts).applyQuaternion(tq).add(tp);
+          yv.set(0,1,0).applyQuaternion(tq);yv.addScaledVector(GRAV,-yv.dot(GRAV)).normalize();xv.crossVectors(yv,GRAV);
+          bm.makeBasis(xv,yv,GRAV);tq.setFromRotationMatrix(bm);
+          tp.copy(pv).sub(pc.clone().multiply(ts).applyQuaternion(tq));lev=true}else lev=false}
       if(!have){sp.copy(tp);sq.copy(tq);ss.copy(ts);have=true}
-      else{const k=MODELS[cur].eng?.25:.45;sp.lerp(tp,k);sq.slerp(tq,k);ss.lerp(ts,k)}
-      FOL.matrix.compose(sp,sq,ss);FOL.visible=true}
+      else{const k=MODELS[cur].eng?.2:.4;sp.lerp(tp,k);sq.slerp(tq,k);ss.lerp(ts,k)}
+      FOL.matrix.compose(sp,sq,ss);FOL.visible=true;
+      if(now-stT>500){stT=now;$('st').textContent=MODELS[cur].name+(lev?' · 수평 보정 중':gOK?' · 수평 맞추는 중':' · 기울기 센서 없음')}}
     else if(cur>=0&&now-lostAt>1500){FOL.visible=false;cur=-1;have=false;$('st').textContent='받침판을 찾는 중…';$('hint').style.display='block';$('cap').style.display='none'}
     if(cur>=0){const o=MODELS[cur].pose(th);$('cap').innerHTML=o.cap}
     r.render(sc,cam)});
