@@ -24,12 +24,17 @@ input[type=range]{width:46vw}
 </head><body>
 <div id="start"><h1>종이 오토마타 AR</h1>
 <p>종이로 만든 작품의 <b>받침판(A5)</b>을 책상에 평평하게 놓고 카메라로 받침판 전체를 비추세요.<br>앱이 <b>증기기관 · 증기기관차 · 와이퍼 · 지게차 · 종이 엔진(받침 카드)</b> 중 어느 작품인지 그림으로 알아보고 (종이 엔진은 카드 <b>앞쪽 무늬</b>가 보이게 앞에서 비스듬히), 그 위에 실제 기계를 겹쳐 보여 줘요.</p>
-<button id="go">카메라 시작</button><p style="font-size:12px;opacity:.6">혜원여자중학교 기술·정보 · 박병규 · 종이 오토마타</p></div>
+<button id="go">카메라 시작 (받침판 인식)</button>
+<button id="xr" style="background:#2f5ea3;border-color:#2f5ea3">바닥 고정 모드</button>
+<p style="font-size:12.5px;opacity:.8;max-width:420px">바닥 고정 모드: 모형을 책상(바닥)에 한 번 놓으면 그 자리에 붙어 있어요. 주위를 돌거나 가까이 가서 볼 수 있어요. <b>안드로이드 Chrome</b>에서만 돼요.</p>
+<p id="kakao" style="display:none;font-size:13px;color:#ffb36b">카카오톡 안에서는 바닥 고정 모드가 안 돼요 → <a id="toChrome" style="color:#fff" href="#">Chrome으로 열기</a></p><p style="font-size:12px;opacity:.6">혜원여자중학교 기술·정보 · 박병규 · 종이 오토마타</p></div>
 <div id="ar"></div>
 <div class="bar top"><b>종이 오토마타 AR</b><span id="st">받침판을 찾는 중…</span></div>
 <div id="hint">받침판 전체가 화면에 들어오게 비춰 주세요</div>
 <div id="cap"></div>
 <div class="bar bot">
+  <select id="mdl" style="display:none;font:inherit;font-size:14px;padding:8px;background:#1b1d21;color:#fff;border:1px solid #fff"></select>
+  <button id="rotL" style="display:none">↺</button><button id="rotR" style="display:none">↻</button><button id="replace" style="display:none">다시 놓기</button>
   <button id="play" aria-pressed="true">자동 돌리기</button>
   <input type="range" id="ang" min="0" max="359" value="0" aria-label="바퀴 각도">
   <button id="flow" aria-pressed="true">흐름</button>

@@ -848,6 +848,7 @@ const FOOT_C=new THREE.Vector3(0,37.5/210,0);   // 엔진 받침 자리(카드 �
 const tp=new THREE.Vector3(),tq=new THREE.Quaternion(),ts=new THREE.Vector3(),sp=new THREE.Vector3(),sq=new THREE.Quaternion(),ss=new THREE.Vector3(1,1,1);
 const nv=new THREE.Vector3(),pv=new THREE.Vector3(),yv=new THREE.Vector3(),xv=new THREE.Vector3(),bm=new THREE.Matrix4(),ZERO=new THREE.Vector3();let lev=false,stT=0;
 let anchors=[],seen=-1,lostAt=0,have=false,FOL=null;
+{const q=new URLSearchParams(location.search).get('fov');self.MINDAR_FOV_LONG=q?+q:72}   // 카메라 화각(긴 변, 도) — 기종에 따라 ?fov=65 처럼 바꿀 수 있음
 $('go').onclick=async()=>{
   $('start').style.display='none';
   try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){gSign=-1;await DeviceMotionEvent.requestPermission()}}catch(e){}
@@ -880,5 +881,58 @@ $('go').onclick=async()=>{
       if(now-stT>500){stT=now;$('st').textContent=MODELS[cur].name+(lev?' · 수평 보정 중':gOK?' · 수평 맞추는 중':' · 기울기 센서 없음')}}
     else if(cur>=0&&now-lostAt>1500){FOL.visible=false;cur=-1;have=false;$('st').textContent='받침판을 찾는 중…';$('hint').style.display='block';$('cap').style.display='none'}
     if(cur>=0){const o=MODELS[cur].pose(th);$('cap').innerHTML=o.cap}
+    r.render(sc,cam)});
+};
+
+// ---------- 바닥 고정 모드 (WebXR · ARCore) : 바닥(책상)을 3D로 추적 → 모형이 그 자리에 붙어 있음 ----------
+if(/KAKAOTALK/i.test(navigator.userAgent)){$('kakao').style.display='block';
+  $('toChrome').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}
+MODELS.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m.name;$('mdl').appendChild(o)});$('mdl').value=MODELS.length-1;
+$('xr').onclick=async()=>{
+  let ok=false;try{ok=navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar')}catch(e){}
+  if(!ok){alert('이 브라우저(기기)는 바닥 고정 모드를 지원하지 않아요.\n안드로이드 휴대폰의 Chrome 앱에서 주소를 열어 주세요.\n(카카오톡·삼성 인터넷 안에서는 안 될 수 있어요. Google Play 서비스(AR) 필요)');return}
+  const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.setSize(innerWidth,innerHeight);
+  r.xr.enabled=true;r.localClippingEnabled=true;$('ar').appendChild(r.domElement);
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.01,50);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x8a8070,1.1));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(.3,1,.4);sc.add(dl);
+  const ret=new THREE.Mesh(new THREE.RingGeometry(.025,.035,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff}));ret.matrixAutoUpdate=false;ret.visible=false;sc.add(ret);
+  // 놓인 자리(PL) → 돌림(Y) → 받침판 좌표(가로 210 mm = 1, 실제 크기 0.21 m)
+  const PL=new THREE.Group();PL.visible=false;sc.add(PL);
+  const holder=new THREE.Group();holder.scale.setScalar(.21);holder.rotation.x=-Math.PI/2;PL.add(holder);
+  const A5=[[-.5,-74/210],[.5,-74/210],[.5,74/210],[-.5,74/210]].map(([x,y])=>new THREE.Vector3(x,y,.002));
+  const frameL=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(A5),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));holder.add(frameL);
+  // 놓기 전 미리보기 테두리(받침판 크기)
+  const ghost=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(A5.map(v=>new THREE.Vector3(v.x*.21,0,-v.y*.21))),new THREE.LineBasicMaterial({color:0xffffff}));ghost.matrixAutoUpdate=false;ghost.visible=false;sc.add(ghost);
+  let sel=+$('mdl').value,placing=true;
+  const pick=i=>{sel=i;holder.children.slice().forEach(c=>{if(c!==frameL)holder.remove(c)});const m=MODELS[i];m.root.position.set(0,0,0);m.root.quaternion.identity();m.root.scale.setScalar(m.eng?1/210:1/(2*PWX));holder.add(m.root);
+    $('paper').style.display=m.eng?'':'none'};
+  pick(sel);$('mdl').onchange=e=>pick(+e.target.value);
+  const say=t=>{$('st').textContent=t};
+  $('start').style.display='none';$('hint').textContent='책상을 천천히 비추다가 원이 나타나면, 받침판 가운데에 원을 맞추고 화면을 톡 치세요';
+  ['mdl','rotL','rotR','replace'].forEach(id=>$(id).style.display='');
+  $('rotL').onclick=()=>PL.rotation.y+=Math.PI/36;$('rotR').onclick=()=>PL.rotation.y-=Math.PI/36;
+  $('replace').onclick=()=>{placing=true;PL.visible=false;$('hint').style.display='block';$('cap').style.display='none'};
+  document.querySelectorAll('.bar,#cap,select,button').forEach(e=>e.addEventListener('beforexrselect',ev=>ev.preventDefault()));
+  let sess;try{sess=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:document.body}})}
+  catch(e){alert('AR을 시작할 수 없어요: '+e.message);location.reload();return}
+  r.xr.setReferenceSpaceType('local');await r.xr.setSession(sess);
+  r.domElement.style.display='none';document.documentElement.style.background=document.body.style.background='transparent';
+  const vs=await sess.requestReferenceSpace('viewer');const hs=await sess.requestHitTestSource({space:vs});
+  sess.addEventListener('end',()=>location.reload());
+  const cp=new THREE.Vector3();
+  sess.addEventListener('select',()=>{if(!placing||!ret.visible)return;
+    PL.position.setFromMatrixPosition(ret.matrix);r.xr.getCamera().getWorldPosition(cp);
+    PL.rotation.set(0,Math.atan2(cp.x-PL.position.x,cp.z-PL.position.z),0);    // 받침판 앞쪽이 나를 보게
+    PL.visible=true;placing=false;ret.visible=ghost.visible=false;$('hint').style.display='none';$('cap').style.display='block'});
+  say('바닥 고정 모드');
+  r.setAnimationLoop((t,frame)=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;tcur+=dt;
+    if(playing){th=(th+dt*1.6)%(Math.PI*2);$('ang').value=Math.round(th*180/Math.PI)}
+    if(frame&&placing){const hits=frame.getHitTestResults(hs);
+      if(hits.length){const p=hits[0].getPose(r.xr.getReferenceSpace());ret.matrix.fromArray(p.transform.matrix);ret.visible=true;
+        // 미리보기 테두리: 원 위치에, 받침판 앞쪽이 나를 보게
+        const q=new THREE.Vector3().setFromMatrixPosition(ret.matrix);r.xr.getCamera().getWorldPosition(cp);
+        ghost.matrix.compose(q,new THREE.Quaternion().setFromEuler(new THREE.Euler(0,Math.atan2(cp.x-q.x,cp.z-q.z),0)),new THREE.Vector3(1,1,1));ghost.visible=true}
+      else ret.visible=ghost.visible=false}
+    if(PL.visible){const o=MODELS[sel].pose(th);$('cap').innerHTML=o.cap;say(MODELS[sel].name+' · 바닥 고정')}
     r.render(sc,cam)});
 };
