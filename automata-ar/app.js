@@ -122,7 +122,7 @@ function buildWiperFlat(){
   const rock=new THREE.Group();rock.position.set(Ld,0,0);A.add(rock);
   {const o=F_OFF,u=[Math.cos(o),Math.sin(o)],n=[-Math.sin(o),Math.cos(o)],R=11,hw=8,AL=76,BL0=40,BL1=92;
    const P=(t,k)=>[t*u[0]+k*n[0],t*u[1]+k*n[1]];
-   const W=t=>t<16?8:t<26?8-4*(t-16)/10:4-1.8*(t-26)/(AL-26),BW=6.2,BI=3.2;   // 가는 팔(끝 2.2) · 얇은 블레이드(−3.2~−6.2)
+   const W=t=>t<14?8:t<26?8-5*(t-14)/12:3-.2*(t-26)/(AL-26),BW=7,BI=2.8;   // 팔 폭 6→5.6 mm(종이가 휘지 않는 최소) · 블레이드 자리까지 한 장(폭 약 10 mm)
    const tD=Math.sqrt(R*R-hw*hw),xb=tD;
    const ex=n[0]*hw-Lc,ey=n[1]*hw,b2=2*(u[0]*ex+u[1]*ey),c2=ex*ex+ey*ey-R*R,disc=b2*b2-4*c2;
    const s_=new THREE.Shape();s_.moveTo(...P(tD,-hw));
@@ -136,15 +136,16 @@ function buildWiperFlat(){
      s_.lineTo(Lc-xb,-hw);s_.absarc(Lc,0,R,Math.atan2(-hw,-xb),Math.atan2(hw,-xb)+2*Math.PI,false)}
    s_.lineTo(xb,hw);s_.absarc(0,0,R,Math.atan2(hw,xb),Math.atan2(P(tD,-hw)[1],P(tD,-hw)[0])+2*Math.PI,false);s_.closePath();
    s_.holes.push(circPath(0,0,JHOLE));s_.holes.push(hexPath(Lc,0));
-   add(new THREE.ExtrudeGeometry(s_,{depth:T1,bevelEnabled:false,curveSegments:40}),[mat(0x222428,{roughness:1}),PSIDE],rock).position.z=ZR;
+   add(new THREE.ExtrudeGeometry(s_,{depth:T1,bevelEnabled:false,curveSegments:40}),[mat(0x4d5259,{roughness:1}),PSIDE],rock).position.z=ZR;
    const zt=ZR+T1+.03,strip=(t0,t1,k,w,c)=>{const b=box(t1-t0,w,.04,mat(c),0,0,zt,rock);b.rotation.z=o;b.position.set(...P((t0+t1)/2,k),zt);return b};
-   strip(11,26,0,7,0x33363b);strip(12,25,0,.7,0x55595f);                          // 스프링 덮개 + 이음선
-   strip(28,AL-2,.5,.5,0x4a4e54);                                                // 팔 윗면 하이라이트
-   strip(BL0+1,BL1-2,-4.4,1.6,0x6f757c);                                          // 블레이드 프레임(은색)
-   for(let t=BL0+8;t<BL1-4;t+=14)strip(t,t+1.6,-4.4,2.2,0xa8adb3);                // 프레임 마디
-   strip(BL0+1,BL1-1,-5.7,.6,0x0b0c0d);                                             // 고무날
-   strip(AL-7,AL-1,0,3,0x3d4146);                                                 // 팔 끝 고리
-   petalJoint(rock,Lc,0,ZR+T1,1,Z2+T2+.1-(ZR+T1),0x222428)}
+   strip(12,25,0,4.4,0x3a3e44);strip(13,24,0,.5,0x6b7178);                       // 스프링 덮개 + 이음선
+   strip(27,AL-2,.9,.4,0x6b7178);                                                // 팔 윗면 하이라이트
+   strip(BL0+.3,BL1,-4.15,2.3,0xcfe0ec);                                          // 팔과 블레이드 사이 → 유리색으로 인쇄(종이는 이어져 있어 튼튼)
+   strip(62,68,-4.15,2.4,0x3a3e44);                                               // 팔 끝 클립(블레이드 가운데를 잡음)
+   strip(BL0+.5,BL1-1.5,-5.85,1.3,0x8a9097);                                      // 블레이드 프레임(은회색)
+   for(const t of[BL0+6,66,BL1-8])strip(t-.8,t+.8,-5.85,1.7,0xb5bbc2);            // 프레임 고정쇠
+   strip(BL0+.5,BL1-.5,-6.75,.5,0x111214);                                         // 고무날
+   petalJoint(rock,Lc,0,ZR+T1,1,Z2+T2+.1-(ZR+T1),0x3a3e44)}
   // ---------- 실제 부품 (실제 모습에서만): 와이퍼 모터 · 두 번째 피벗 · 평행 링크 · 조수석 와이퍼 — 종이 모형 위에 겹쳐 보임
   const X_=new THREE.Group();G.add(X_);X_.visible=false;
   const METL=mat(0xaab0b8,{metalness:.7,roughness:.32}),DARK=mat(0x1e2024,{metalness:.35,roughness:.45}),GLASSY=mat(0x9aa3ad,{metalness:.6,roughness:.3,transparent:true,opacity:.55,depthWrite:false});
@@ -182,13 +183,13 @@ function buildWiperFlat(){
    add(new THREE.SphereGeometry(2.6,16,12),METL,link).position.set(0,0,4.8)}
   // 실제 와이퍼(가늘게): 축 뚜껑 · 가늘어지는 팔 · 팔 끝 클립 · 팔과 나란한 얇은 블레이드(프레임+고무)
   const slimWiper=(par,R0,R1,z0,bo=-2.6)=>{const g=new THREE.Group();g.rotation.z=F_OFF;par.add(g);const Lm=(R0+R1)/2,L=R1-R0;
-   add(new THREE.CylinderGeometry(3.6,3.6,2.4,24).rotateX(Math.PI/2),DARK,g).position.z=z0+1.2;
+   add(new THREE.CylinderGeometry(3.6,3.6,2.4,24).rotateX(Math.PI/2),mat(0x3a3e44,{metalness:.5,roughness:.35}),g).position.z=z0+1.2;
    const s=new THREE.Shape();s.moveTo(0,-2.4);s.lineTo(14,-2.2);s.lineTo(Lm,-1.1);s.lineTo(Lm+1.2,0);s.lineTo(Lm,1.1);s.lineTo(14,2.2);s.lineTo(0,2.4);s.closePath();
-   add(new THREE.ExtrudeGeometry(s,{depth:1.1,bevelEnabled:false}),DARK,g).position.z=z0+.5;
+   add(new THREE.ExtrudeGeometry(s,{depth:1.1,bevelEnabled:false}),mat(0x50565d,{metalness:.45,roughness:.4}),g).position.z=z0+.5;
    box(12,3.2,.9,mat(0x2a2d32,{metalness:.4}),9,0,z0+1.9,g);
-   box(3.2,2.6,1.1,DARK,Lm,-1.4,z0+.9,g);
+   box(3.2,2.6,1.1,mat(0x3a3e44,{metalness:.5,roughness:.35}),Lm,-1.4,z0+.9,g);
    const bl=new THREE.Group();bl.position.set(Lm,bo,0);g.add(bl);
-   box(L,1.2,.9,mat(0x6f757c,{metalness:.6,roughness:.35}),0,0,z0+.9,bl);
+   box(L,1.2,.9,mat(0x8a9097,{metalness:.6,roughness:.3}),0,0,z0+.9,bl);
    box(L,.7,.6,mat(0x0b0c0d),0,-.9,z0+.4,bl);
    for(const k of[-.36,0,.36])box(1.4,1.9,1.1,METL,k*L,0,z0+1,bl);
    return g};
